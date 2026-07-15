@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cloud Price Checker</title>
-    <script src="html5-qrcode.min.js" type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/html5-qrcode.min.js" type="text/javascript"></script>
     <style>
         :root {
             --primary: #007aff;
@@ -41,6 +41,18 @@
             font-size: 1.6rem;
             margin: 0 0 10px 0;
             text-align: center;
+        }
+
+        /* Error/Status Banner */
+        #status-banner {
+            display: none;
+            background-color: #ffffe0;
+            border-left: 5px solid var(--warning);
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            text-align: left;
         }
 
         /* Buttons */
@@ -139,6 +151,8 @@
     <div class="container">
         <div class="card">
             <h1>Cloud Price Scanner</h1>
+
+            <div id="status-banner"></div>
             
             <button id="start-btn" class="btn btn-primary" onclick="startScanning()">Tap to Scan Barcode</button>
             <div id="reader"></div>
@@ -204,37 +218,61 @@
         // ==========================================
         // ⚠️ PASTE YOUR COPIED FIREBASE CONFIG HERE:
         // ==========================================
-            // Your web app's Firebase configuration
-            const firebaseConfig = {
+        const firebaseConfig = {
             apiKey: "AIzaSyArFupZDaIZJUdMcSUMWqHCzrMHQATzZqQ",
             authDomain: "my-barcode-scanner-68e6c.firebaseapp.com",
             projectId: "my-barcode-scanner-68e6c",
             storageBucket: "my-barcode-scanner-68e6c.firebasestorage.app",
             messagingSenderId: "249755420118",
             appId: "1:249755420118:web:36f4f9595d837609585077"
-            };
+        };
 
-        // Initialize Firebase
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        // Initialize Firebase safely
+        let db;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+        } catch (e) {
+            showStatus("Firebase failed to initialize. Check your firebaseConfig keys!", "red");
+        }
 
         // Keep track of internal state
         let html5QrcodeScanner = null;
         let activeBarcode = "";
         let cloudInventory = {};
 
-        // Listen for Real-Time cloud changes to update the catalog automatically
-        const inventoryCol = collection(db, "products");
-        onSnapshot(inventoryCol, (snapshot) => {
-            cloudInventory = {};
-            snapshot.forEach((doc) => {
-                cloudInventory[doc.id] = doc.data();
+        // Listen for Real-Time cloud changes
+        if (db) {
+            const inventoryCol = collection(db, "products");
+            onSnapshot(inventoryCol, (snapshot) => {
+                cloudInventory = {};
+                snapshot.forEach((doc) => {
+                    cloudInventory[doc.id] = doc.data();
+                });
+                updateCatalogUI();
+            }, (error) => {
+                showStatus("Firestore permission error! Did you set up the database in 'Test Mode'?", "red");
             });
-            updateCatalogUI();
-        });
+        }
+
+        function showStatus(msg, color = "#333") {
+            const banner = document.getElementById("status-banner");
+            banner.style.display = "block";
+            banner.style.color = color;
+            banner.innerText = msg;
+        }
 
         // 1. CAMERA AND SCANNER MANAGEMENT
         window.startScanning = function() {
+            // Hide errors on restart
+            document.getElementById("status-banner").style.display = "none";
+            
+            // Check if the barcode scanner library is loaded first
+            if (typeof Html5QrcodeScanner === "undefined") {
+                showStatus("Error: The Barcode Library did not load correctly. Please check your internet connection and try refreshing the page.", "red");
+                return;
+            }
+
             document.getElementById('start-btn').style.display = 'none';
             resetUI(false);
 
@@ -254,8 +292,13 @@
                 formatsToSupport: formatsToSupport
             };
 
-            html5QrcodeScanner = new Html5QrcodeScanner("reader", config, false);
-            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            try {
+                html5QrcodeScanner = new Html5QrcodeScanner("reader", config, false);
+                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            } catch (err) {
+                showStatus("Camera error: " + err.message, "red");
+                document.getElementById('start-btn').style.display = 'block';
+            }
         }
 
         function onScanSuccess(decodedText, decodedResult) {
@@ -275,25 +318,34 @@
 
         // 2. CLOUD DATABASE READ
         async function handleScannedBarcode(barcode) {
-            const docRef = doc(db, "products", barcode);
-            const docSnap = await getDoc(docRef);
+            if (!db) {
+                showStatus("Cannot read database. Firebase is not connected.", "red");
+                return;
+            }
+            try {
+                const docRef = doc(db, "products", barcode);
+                const docSnap = await getDoc(docRef);
 
-            if (docSnap.exists()) {
-                // Product Found!
-                const product = docSnap.data();
-                document.getElementById('info-barcode').innerText = barcode;
-                document.getElementById('info-name').innerText = product.name;
-                document.getElementById('info-price').innerText = `$${product.price}`;
-                
-                document.getElementById('info-panel').style.display = 'block';
-            } else {
-                // Product Not Found -> Open Cloud Create Form
-                document.getElementById('form-title').innerText = "Add New Product";
-                document.getElementById('form-barcode').innerText = barcode;
-                document.getElementById('prod-name').value = "";
-                document.getElementById('prod-price').value = "";
-                
-                document.getElementById('form-panel').style.display = 'block';
+                if (docSnap.exists()) {
+                    // Product Found!
+                    const product = docSnap.data();
+                    document.getElementById('info-barcode').innerText = barcode;
+                    document.getElementById('info-name').innerText = product.name;
+                    document.getElementById('info-price').innerText = `$${product.price}`;
+                    
+                    document.getElementById('info-panel').style.display = 'block';
+                } else {
+                    // Product Not Found -> Open Cloud Create Form
+                    document.getElementById('form-title').innerText = "Add New Product";
+                    document.getElementById('form-barcode').innerText = barcode;
+                    document.getElementById('prod-name').value = "";
+                    document.getElementById('prod-price').value = "";
+                    
+                    document.getElementById('form-panel').style.display = 'block';
+                }
+            } catch (e) {
+                showStatus("Database read failed: " + e.message, "red");
+                resetUI();
             }
         }
 
@@ -308,7 +360,6 @@
             }
 
             try {
-                // Write/Overwrite to Firestore
                 await setDoc(doc(db, "products", activeBarcode), {
                     name: name,
                     price: parseFloat(price).toFixed(2)
@@ -316,8 +367,7 @@
                 alert("Saved to cloud successfully!");
                 resetUI();
             } catch (e) {
-                console.error("Error writing to Firestore: ", e);
-                alert("Failed to save. Check your Firebase console configuration/rules.");
+                showStatus("Database write failed. Check your Firestore Security Rules! " + e.message, "red");
             }
         }
 
@@ -329,8 +379,7 @@
                     alert("Product deleted!");
                     resetUI();
                 } catch (e) {
-                    console.error("Error deleting from Firestore: ", e);
-                    alert("Delete failed.");
+                    showStatus("Delete failed: " + e.message, "red");
                 }
             }
         }
