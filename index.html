@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cloud Price Checker & Manager</title>
+    <title>Wilma Saputon Price Checker</title>
     <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/html5-qrcode.min.js" type="text/javascript"></script>
     <style>
         :root {
@@ -14,6 +14,7 @@
             --bg: #f2f2f7;
             --card: #ffffff;
             --text: #1c1c1e;
+            --muted: #8e8e93;
         }
 
         body {
@@ -25,8 +26,34 @@
         }
 
         .container {
-            max-width: 500px;
+            max-width: 550px;
             margin: 0 auto;
+        }
+
+        /* Brand Header & Info Card Styles */
+        .brand-header {
+            text-align: center;
+            padding: 24px 20px;
+            background: linear-gradient(135deg, #007aff 0%, #0051a8 100%);
+            color: white;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0, 74, 255, 0.15);
+        }
+
+        .brand-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .system-desc {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            opacity: 0.9;
+            margin: 0 auto;
+            max-width: 90%;
         }
 
         .card {
@@ -37,11 +64,100 @@
             margin-bottom: 20px;
         }
 
-        h1 {
-            font-size: 1.6rem;
-            margin: 0 0 10px 0;
-            text-align: center;
+        /* Menu Grid Styles */
+        .menu-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 12px;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .menu-btn {
+            background-color: #f2f2f7;
+            border: 1px solid #e5e5ea;
+            border-radius: 12px;
+            padding: 15px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .menu-btn:active {
+            background-color: #e5e5ea;
+            transform: scale(0.97);
+        }
+
+        .menu-btn-icon {
+            font-size: 1.5rem;
+        }
+
+        .menu-btn-text {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #3a3a3c;
+        }
+
+        /* Modal Overlay for Scanner & Forms */
+        .modal-overlay {
+            display: none; /* Hidden by default */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .modal-content {
+            background-color: var(--card);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .close-modal-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e5e5ea;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-modal-btn:active { background: #d1d1d6; }
 
         #status-banner {
             display: none;
@@ -79,32 +195,81 @@
             border-radius: 12px;
             overflow: hidden;
             border: none !important;
-            margin-top: 10px;
+            margin-top: 15px;
         }
 
         /* Dynamic Panels */
         .panel {
             display: none;
-            margin-top: 15px;
+            margin-top: 10px;
             padding: 15px;
-            border-radius: 10px;
+            border-radius: 12px;
             text-align: left;
         }
         
         .info-panel { background-color: #e8f5e9; border: 1px solid #c8e6c9; }
         .form-panel { background-color: #fff8e1; border: 1px solid #ffe082; }
 
-        .panel h3 { margin: 0 0 10px 0; font-size: 1.1rem; }
+        .panel h3 { margin: 0 0 15px 0; font-size: 1.25rem; border-bottom: 1px solid rgba(0,0,0,0.08); padding-bottom: 8px; }
         
-        label {
+        .info-grid {
+            display: grid;
+            grid-template-columns: 100px 1fr;
+            row-gap: 10px;
+            font-size: 0.95rem;
+            margin-bottom: 15px;
+        }
+        .info-label { font-weight: bold; color: #555; }
+        .info-value { color: #111; }
+
+        /* Choice Panel (Ask Scan vs Manual) */
+        .choice-panel {
             display: block;
+            text-align: center;
+            padding: 15px 5px;
+        }
+        .choice-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .choice-subtitle {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+        .divider {
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            color: var(--muted);
             font-size: 0.85rem;
             font-weight: bold;
-            margin-top: 10px;
-            color: #666;
+        }
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            border-bottom: 1px solid #e5e5ea;
+            margin: 0 10px;
         }
 
-        input {
+        /* Form Inputs Layout */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 10px;
+            color: #555;
+            text-transform: uppercase;
+        }
+
+        input, select, textarea {
             width: 100%;
             padding: 12px;
             margin-top: 5px;
@@ -112,24 +277,20 @@
             border-radius: 8px;
             box-sizing: border-box;
             font-size: 1rem;
+            background-color: #fff;
+            font-family: inherit;
         }
+        textarea { resize: vertical; min-height: 60px; }
 
-        /* Search & Catalog Section */
-        .catalog-header {
+        /* Search Section */
+        .search-wrapper {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 30px;
-            cursor: pointer;
-        }
-
-        .search-container {
-            margin-top: 10px;
+            gap: 8px;
             margin-bottom: 15px;
         }
 
         .search-input {
-            width: 100%;
+            flex: 1;
             padding: 12px;
             border: 1px solid #ccc;
             border-radius: 10px;
@@ -137,10 +298,36 @@
             box-sizing: border-box;
             background-color: var(--card);
             box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            margin: 0;
         }
+
+        .btn-scan-search {
+            width: 50px;
+            height: 48px;
+            background-color: var(--primary);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.3rem;
+            box-shadow: 0 2px 8px rgba(0,74,255,0.2);
+        }
+        .btn-scan-search:active { opacity: 0.8; }
         
+        /* Catalog Section */
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+
         .catalog-list {
-            display: block; /* Keep open by default now that it has search */
+            display: block; 
             margin-top: 10px;
         }
 
@@ -150,73 +337,195 @@
             background: white;
             border-radius: 12px;
             overflow: hidden;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             box-shadow: 0 4px 12px rgba(0,0,0,0.03);
         }
 
         th, td {
-            padding: 14px;
+            padding: 12px 10px;
             text-align: left;
             border-bottom: 1px solid #f2f2f7;
         }
         th { background-color: #e5e5ea; font-weight: bold; }
         
-        /* Make rows look clickable */
         .clickable-row {
             cursor: pointer;
             transition: background-color 0.15s;
         }
-        .clickable-row:hover {
-            background-color: #f2f2f7;
-        }
-        .clickable-row:active {
+        .clickable-row:hover { background-color: #f2f2f7; }
+        .clickable-row:active { background-color: #e5e5ea; }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 3px 6px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            font-weight: bold;
             background-color: #e5e5ea;
+            color: #3a3a3c;
         }
+        .badge-qty {
+            background-color: #e8f5e9;
+            color: var(--success);
+        }
+
+        /* Simple Load More Style */
+        .load-more-container {
+            text-align: center;
+            padding: 15px;
+        }
+        .btn-load-more {
+            display: inline-block;
+            width: auto;
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            background-color: #e5e5ea;
+            color: #3a3a3c;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-load-more:active { background-color: #d1d1d6; }
     </style>
 </head>
 <body>
 
     <div class="container">
+        
+        <div class="brand-header">
+            <div class="brand-title">Wilma Saputon Price Checker</div>
+            <p class="system-desc">
+                Scan barcodes or enter them manually to check details, modify product listings, or update stock levels inside your cloud catalog.
+            </p>
+        </div>
+
         <div class="card">
-            <h1>Cloud Price Scanner</h1>
-
-            <div id="status-banner"></div>
-            
-            <button id="start-btn" class="btn btn-primary" onclick="startScanning()">Tap to Scan Barcode</button>
-            <div id="reader"></div>
-
-            <div id="info-panel" class="panel info-panel">
-                <h3>Product Found!</h3>
-                <p><strong>Barcode:</strong> <span id="info-barcode"></span></p>
-                <p><strong>Product Name:</strong> <span id="info-name"></span></p>
-                <p><strong>Price:</strong> <span id="info-price" style="font-size: 1.4rem; color: var(--success); font-weight: bold;"></span></p>
-                
-                <button class="btn btn-primary" onclick="editProductPrompt()" style="margin-top: 10px;">Edit Price/Name</button>
-                <button class="btn btn-danger" onclick="deleteProductPrompt()" style="margin-top: 10px;">Delete Product</button>
-                <button class="btn btn-secondary" onclick="resetUI()">Scan Next Item</button>
-            </div>
-
-            <div id="form-panel" class="panel form-panel">
-                <h3 id="form-title">Add New Product</h3>
-                <p><strong>Barcode:</strong> <span id="form-barcode"></span></p>
-                
-                <label for="prod-name">Product Name:</label>
-                <input type="text" id="prod-name" placeholder="e.g., Downy Garden Bloom">
-
-                <label for="prod-price">Price ($):</label>
-                <input type="text" id="prod-price" placeholder="e.g., 4.50">
-
-                <button class="btn btn-success" onclick="saveProductToCloud()" style="margin-top: 15px;">Save Product</button>
-                <button class="btn btn-secondary" onclick="resetUI()">Cancel</button>
+            <div class="menu-title">Control Panel</div>
+            <div class="menu-grid">
+                <div class="menu-btn" onclick="focusSearch()">
+                    <span class="menu-btn-icon">🔍</span>
+                    <span class="menu-btn-text">Check Price</span>
+                </div>
+                <div class="menu-btn" onclick="openScannerFlow()">
+                    <span class="menu-btn-icon">➕</span>
+                    <span class="menu-btn-text">Add/Edit Item</span>
+                </div>
+                <div class="menu-btn" onclick="scrollToInventory()">
+                    <span class="menu-btn-icon">📦</span>
+                    <span class="menu-btn-text">View Stock</span>
+                </div>
             </div>
         </div>
 
-        <div class="search-container">
-            <input type="text" id="search-input" class="search-input" placeholder="🔍 Search name or barcode..." oninput="updateCatalogUI()">
+        <div class="search-wrapper">
+            <input type="text" id="search-input" class="search-input" placeholder="🔍 Type name or barcode to search..." oninput="handleSearchChange()">
+            <button class="btn-scan-search" title="Scan to Search" onclick="startScanning(true)">📷</button>
+        </div>
+
+        <div id="modal-container" class="modal-overlay">
+            <div class="modal-content">
+                <button class="close-modal-btn" onclick="closeModal()">✕</button>
+                <div id="status-banner"></div>
+
+                <div id="choice-panel" class="choice-panel">
+                    <div class="choice-title">Add/Edit Product</div>
+                    <p class="choice-subtitle">How would you like to locate or identify your product?</p>
+                    
+                    <button class="btn btn-primary" onclick="launchCameraScan()">📷 Use Camera Scanner</button>
+                    
+                    <div class="divider">OR</div>
+                    
+                    <label for="manual-barcode-input" style="text-align: left; margin-bottom: 5px;">Type Barcode Manually:</label>
+                    <input type="text" id="manual-barcode-input" placeholder="e.g. 480123456789 or custom SKU">
+                    <button class="btn btn-secondary" onclick="submitManualBarcode()" style="margin-top: 10px; font-weight: bold; background-color: #007aff; color: white;">Next ➔</button>
+                </div>
+                
+                <div id="reader"></div>
+
+                <div id="info-panel" class="panel info-panel">
+                    <h3>Product Details</h3>
+                    <div class="info-grid">
+                        <span class="info-label">Barcode:</span>
+                        <span class="info-value" id="info-barcode" style="font-weight: bold;"></span>
+
+                        <span class="info-label">Product:</span>
+                        <span class="info-value" id="info-name" style="font-weight: bold;"></span>
+
+                        <span class="info-label">Price:</span>
+                        <span class="info-value" id="info-price" style="font-size: 1.2rem; color: var(--success); font-weight: bold;"></span>
+
+                        <span class="info-label">Category:</span>
+                        <span class="info-value"><span id="info-category" class="badge"></span></span>
+
+                        <span class="info-label">Stock:</span>
+                        <span class="info-value" id="info-stock" style="font-weight: bold;"></span>
+
+                        <span class="info-label">Description:</span>
+                        <span class="info-value" id="info-desc" style="font-style: italic; color: #555;"></span>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="editProductPrompt()" style="margin-top: 10px;">Edit Product Info</button>
+                    <button class="btn btn-danger" onclick="deleteProductPrompt()" style="margin-top: 10px;">Delete Product</button>
+                    <button class="btn btn-secondary" onclick="closeModal()">Close Details</button>
+                </div>
+
+                <div id="form-panel" class="panel form-panel">
+                    <h3 id="form-title">Add New Product</h3>
+                    <p><strong>Barcode:</strong> <span id="form-barcode"></span></p>
+                    
+                    <label for="prod-name">Product Name:</label>
+                    <input type="text" id="prod-name" placeholder="e.g., Downy Garden Bloom">
+
+                    <div class="form-row">
+                        <div>
+                            <label for="prod-price">Price (₱):</label>
+                            <input type="number" step="0.01" id="prod-price" placeholder="e.g., 250.00">
+                        </div>
+                        <div>
+                            <label for="prod-category">Category:</label>
+                            <select id="prod-category">
+                                <option value="General">General</option>
+                                <option value="Groceries">Groceries</option>
+                                <option value="Toiletries">Toiletries</option>
+                                <option value="Beverages">Beverages</option>
+                                <option value="Snacks">Snacks</option>
+                                <option value="Others">Others</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div>
+                            <label for="prod-qty">Quantity:</label>
+                            <input type="number" id="prod-qty" placeholder="e.g., 10" value="1">
+                        </div>
+                        <div>
+                            <label for="prod-unit">Unit:</label>
+                            <select id="prod-unit">
+                                <option value="pcs">pcs (pieces)</option>
+                                <option value="bottles">bottles</option>
+                                <option value="packs">packs</option>
+                                <option value="cans">cans</option>
+                                <option value="boxes">boxes</option>
+                                <option value="kg">kg</option>
+                                <option value="g">g</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label for="prod-desc">Description:</label>
+                    <textarea id="prod-desc" placeholder="Write item specifics or description here..."></textarea>
+
+                    <button class="btn btn-success" onclick="saveProductToCloud()" style="margin-top: 15px;">Save Product</button>
+                    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                </div>
+            </div>
         </div>
 
         <div class="catalog-header" onclick="toggleCatalog()">
-            <h2 style="font-size: 1.2rem; margin: 0;">📦 Cloud Inventory (<span id="item-count">0</span>)</h2>
+            <h2 style="font-size: 1.2rem; margin: 0;">📦 Wilma Saputon Stock (<span id="item-count">0</span>)</h2>
             <span id="arrow">▲</span>
         </div>
         
@@ -224,14 +533,18 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Barcode</th>
                         <th>Product</th>
+                        <th>Category</th>
+                        <th>Qty/Unit</th>
                         <th>Price</th>
                     </tr>
                 </thead>
                 <tbody id="catalog-table-body">
                     </tbody>
             </table>
+            <div id="load-more-container" class="load-more-container" style="display: none;">
+                <button class="btn-load-more" onclick="loadMoreProducts()">Load More Items...</button>
+            </div>
         </div>
     </div>
 
@@ -244,7 +557,14 @@
             setDoc, 
             deleteDoc, 
             collection, 
-            onSnapshot 
+            query,
+            orderBy,
+            limit,
+            startAfter,
+            getDocs,
+            initializeFirestore,
+            persistentLocalCache,
+            persistentMultipleTabManager
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         // Your Firebase credentials
@@ -257,11 +577,16 @@
             appId: "1:249755420118:web:36f4f9595d837609585077"
         };
 
-        // Initialize Firebase
+        // Initialize Firebase with Local Offline Caching enabled
         let db;
         try {
             const app = initializeApp(firebaseConfig);
-            db = getFirestore(app);
+            // This enables persistent cache so the app is fast & works offline!
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({
+                    tabManager: persistentMultipleTabManager()
+                })
+            });
         } catch (e) {
             showStatus("Firebase initialization failed. Check your config!", "red");
         }
@@ -269,21 +594,171 @@
         // State Tracking
         let html5QrcodeScanner = null;
         let activeBarcode = "";
-        let cloudInventory = {};
+        
+        let loadedProducts = [];      // Currently rendered array of items
+        let lastVisibleDoc = null;    // Tracks the last document for pagination loading
+        const ITEMS_PER_PAGE = 50;    // Load 50 items at a time
+        let currentSearchQuery = "";
+        let searchTimeout = null;
+        let hasMore = true;
 
-        // Listen for real-time cloud inventory updates
+        // On App Startup: Load initial 50 items
         if (db) {
-            const inventoryCol = collection(db, "products");
-            onSnapshot(inventoryCol, (snapshot) => {
-                cloudInventory = {};
-                snapshot.forEach((doc) => {
-                    cloudInventory[doc.id] = doc.data();
-                });
-                updateCatalogUI();
-            }, (error) => {
-                showStatus("Firestore error: " + error.message, "red");
-            });
+            loadInitialProducts();
         }
+
+        async function loadInitialProducts() {
+            try {
+                const productsCol = collection(db, "products");
+                const q = query(productsCol, orderBy("name"), limit(ITEMS_PER_PAGE));
+                const snapshot = await getDocs(q);
+                
+                loadedProducts = [];
+                snapshot.forEach(doc => {
+                    loadedProducts.push({ id: doc.id, ...doc.data() });
+                });
+
+                if (snapshot.docs.length > 0) {
+                    lastVisibleDoc = snapshot.docs[snapshot.docs.length - 1];
+                    hasMore = snapshot.docs.length === ITEMS_PER_PAGE;
+                } else {
+                    hasMore = false;
+                }
+                
+                renderCatalogTable();
+            } catch (e) {
+                showStatus("Error loading inventory: " + e.message, "red");
+            }
+        }
+
+        window.loadMoreProducts = async function() {
+            if (!lastVisibleDoc || !hasMore || currentSearchQuery !== "") return;
+            
+            try {
+                const productsCol = collection(db, "products");
+                const q = query(
+                    productsCol, 
+                    orderBy("name"), 
+                    startAfter(lastVisibleDoc), 
+                    limit(ITEMS_PER_PAGE)
+                );
+                const snapshot = await getDocs(q);
+                
+                snapshot.forEach(doc => {
+                    loadedProducts.push({ id: doc.id, ...doc.data() });
+                });
+
+                if (snapshot.docs.length > 0) {
+                    lastVisibleDoc = snapshot.docs[snapshot.docs.length - 1];
+                    hasMore = snapshot.docs.length === ITEMS_PER_PAGE;
+                } else {
+                    hasMore = false;
+                }
+
+                renderCatalogTable();
+            } catch (e) {
+                showStatus("Error loading more items: " + e.message, "red");
+            }
+        }
+
+        // Highly Optimized Server-Side Search
+        window.handleSearchChange = function() {
+            clearTimeout(searchTimeout);
+            const input = document.getElementById('search-input').value.trim();
+            
+            // Wait 300ms after user stops typing to avoid redundant Firestore requests
+            searchTimeout = setTimeout(async () => {
+                currentSearchQuery = input;
+                if (currentSearchQuery === "") {
+                    // Restore original paginated view
+                    loadInitialProducts();
+                    return;
+                }
+                
+                await executeSearchQuery(currentSearchQuery);
+            }, 300);
+        }
+
+        async function executeSearchQuery(searchText) {
+            try {
+                const productsCol = collection(db, "products");
+                const lowerText = searchText.toLowerCase();
+
+                // 1. Direct barcode lookup (Super Fast)
+                const exactBarcodeRef = doc(db, "products", searchText);
+                const exactBarcodeSnap = await getDoc(exactBarcodeRef);
+                
+                let searchResults = [];
+
+                if (exactBarcodeSnap.exists()) {
+                    searchResults.push({ id: exactBarcodeSnap.id, ...exactBarcodeSnap.data() });
+                } else {
+                    // 2. Query Firestore by Name matches (Prefix matches optimized)
+                    // Note: Capitalizes search to align with capitalized names
+                    const formattedQueryText = searchText.charAt(0).toUpperCase() + searchText.slice(1);
+                    const nameQuery = query(
+                        productsCol,
+                        orderBy("name"),
+                        startAt(formattedQueryText),
+                        endAt(formattedQueryText + '\uf8ff'),
+                        limit(20)
+                    );
+                    const nameQuerySnap = await getDocs(nameQuery);
+                    nameQuerySnap.forEach(doc => {
+                        searchResults.push({ id: doc.id, ...doc.data() });
+                    });
+                }
+
+                loadedProducts = searchResults;
+                hasMore = false; // Disable load more in search queries
+                renderCatalogTable();
+            } catch (e) {
+                showStatus("Search error: " + e.message, "red");
+            }
+        }
+
+        function renderCatalogTable() {
+            const tableBody = document.getElementById('catalog-table-body');
+            const countSpan = document.getElementById('item-count');
+            const loadMoreContainer = document.getElementById('load-more-container');
+            
+            tableBody.innerHTML = "";
+            countSpan.innerText = loadedProducts.length;
+
+            if (loadedProducts.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888;">No products found.</td></tr>`;
+                loadMoreContainer.style.display = "none";
+                return;
+            }
+
+            loadedProducts.forEach(prod => {
+                const row = document.createElement('tr');
+                row.className = "clickable-row";
+                row.onclick = () => window.handleScannedBarcode(prod.id);
+                
+                row.innerHTML = `
+                    <td>
+                        <strong style="display:block;">${prod.name}</strong>
+                        <span style="font-size:0.75rem; color:var(--muted);">${prod.id}</span>
+                    </td>
+                    <td><span class="badge">${prod.category || 'General'}</span></td>
+                    <td><span class="badge badge-qty">${prod.quantity || 0} ${prod.unit || 'pcs'}</span></td>
+                    <td style="color:var(--success); font-weight:bold;">₱${parseFloat(prod.price).toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Only show 'Load More' if we are not searching and there are items remaining
+            if (currentSearchQuery === "" && hasMore) {
+                loadMoreContainer.style.display = "block";
+            } else {
+                loadMoreContainer.style.display = "none";
+            }
+        }
+
+        // Helper functions for Query Ranges
+        function startAt(value) { return query => query.startAt(value); }
+        function endAt(value) { return query => query.endAt(value); }
 
         function showStatus(msg, color = "#333") {
             const banner = document.getElementById("status-banner");
@@ -292,8 +767,64 @@
             banner.innerText = msg;
         }
 
-        // Camera Initialization
-        window.startScanning = function() {
+        // Control Panel Utilities
+        window.focusSearch = function() {
+            const searchField = document.getElementById("search-input");
+            searchField.scrollIntoView({ behavior: "smooth" });
+            searchField.focus();
+        }
+
+        window.scrollToInventory = function() {
+            const listHeader = document.querySelector(".catalog-header");
+            listHeader.scrollIntoView({ behavior: "smooth" });
+            // Ensure list is actually open
+            const list = document.getElementById('catalog-list');
+            const arrow = document.getElementById('arrow');
+            list.style.display = "block";
+            arrow.innerText = "▲";
+        }
+
+        window.openScannerFlow = function() {
+            document.getElementById("modal-container").style.display = "flex";
+            document.getElementById("choice-panel").style.display = "block";
+            document.getElementById("reader").style.display = "none";
+            document.getElementById("info-panel").style.display = "none";
+            document.getElementById("form-panel").style.display = "none";
+            document.getElementById("manual-barcode-input").value = "";
+        }
+
+        window.launchCameraScan = function() {
+            document.getElementById("choice-panel").style.display = "none";
+            document.getElementById("reader").style.display = "block";
+            startScanning(false);
+        }
+
+        window.submitManualBarcode = function() {
+            const manualBarcode = document.getElementById("manual-barcode-input").value.trim();
+            if (!manualBarcode) {
+                alert("Please enter a valid barcode or custom product code!");
+                return;
+            }
+            document.getElementById("choice-panel").style.display = "none";
+            handleScannedBarcode(manualBarcode);
+        }
+
+        window.closeModal = function() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear().then(() => {
+                    document.getElementById('reader').innerHTML = "";
+                    html5QrcodeScanner = null;
+                }).catch(err => console.error(err));
+            }
+            document.getElementById("modal-container").style.display = "none";
+            document.getElementById("info-panel").style.display = "none";
+            document.getElementById("form-panel").style.display = "none";
+            document.getElementById("choice-panel").style.display = "none";
+            document.getElementById("status-banner").style.display = "none";
+        }
+
+        // Camera Scanner Setup
+        window.startScanning = function(searchMode = false) {
             document.getElementById("status-banner").style.display = "none";
             
             if (typeof Html5QrcodeScanner === "undefined") {
@@ -301,8 +832,11 @@
                 return;
             }
 
-            document.getElementById('start-btn').style.display = 'none';
-            resetUI(false);
+            if (searchMode) {
+                document.getElementById("modal-container").style.display = "flex";
+                document.getElementById("choice-panel").style.display = "none";
+                document.getElementById("reader").style.display = "block";
+            }
 
             const formatsToSupport = [
                 Html5QrcodeSupportedFormats.EAN_13,
@@ -325,7 +859,6 @@
                 html5QrcodeScanner.render(onScanSuccess, onScanFailure);
             } catch (err) {
                 showStatus("Camera error: " + err.message, "red");
-                document.getElementById('start-btn').style.display = 'block';
             }
         }
 
@@ -336,6 +869,7 @@
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().then(() => {
                     document.getElementById('reader').innerHTML = "";
+                    html5QrcodeScanner = null;
                     handleScannedBarcode(decodedText);
                 }).catch(err => console.error("Scanner clear error", err));
             }
@@ -343,7 +877,7 @@
 
         function onScanFailure(error) {}
 
-        // Handle Database Query
+        // Handle Database Query & Detail Population
         window.handleScannedBarcode = async function(barcode) {
             activeBarcode = barcode;
             
@@ -352,8 +886,7 @@
                 return;
             }
 
-            // Scroll to the top of the card smoothly so the user sees the popup panel on mobile
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            document.getElementById("modal-container").style.display = "flex";
 
             try {
                 const docRef = doc(db, "products", barcode);
@@ -363,22 +896,30 @@
                     const product = docSnap.data();
                     document.getElementById('info-barcode').innerText = barcode;
                     document.getElementById('info-name').innerText = product.name;
-                    document.getElementById('info-price').innerText = `$${product.price}`;
+                    document.getElementById('info-price').innerText = `₱${parseFloat(product.price).toFixed(2)}`;
+                    document.getElementById('info-category').innerText = product.category || "General";
+                    document.getElementById('info-stock').innerText = `${product.quantity || 0} ${product.unit || 'pcs'}`;
+                    document.getElementById('info-desc').innerText = product.description || "No description provided.";
                     
                     document.getElementById('info-panel').style.display = 'block';
                     document.getElementById('form-panel').style.display = 'none';
+                    document.getElementById('choice-panel').style.display = 'none';
                 } else {
                     document.getElementById('form-title').innerText = "Add New Product";
                     document.getElementById('form-barcode').innerText = barcode;
                     document.getElementById('prod-name').value = "";
                     document.getElementById('prod-price').value = "";
+                    document.getElementById('prod-category').value = "General";
+                    document.getElementById('prod-qty').value = "1";
+                    document.getElementById('prod-unit').value = "pcs";
+                    document.getElementById('prod-desc').value = "";
                     
                     document.getElementById('form-panel').style.display = 'block';
                     document.getElementById('info-panel').style.display = 'none';
+                    document.getElementById('choice-panel').style.display = 'none';
                 }
             } catch (e) {
                 showStatus("Database read failed: " + e.message, "red");
-                resetUI();
             }
         }
 
@@ -386,6 +927,10 @@
         window.saveProductToCloud = async function() {
             const name = document.getElementById('prod-name').value.trim();
             const price = document.getElementById('prod-price').value.trim();
+            const category = document.getElementById('prod-category').value;
+            const quantity = document.getElementById('prod-qty').value;
+            const unit = document.getElementById('prod-unit').value;
+            const description = document.getElementById('prod-desc').value.trim();
 
             if (!name || !price) {
                 alert("Please fill in both Name and Price!");
@@ -395,10 +940,15 @@
             try {
                 await setDoc(doc(db, "products", activeBarcode), {
                     name: name,
-                    price: parseFloat(price).toFixed(2)
+                    price: parseFloat(price).toFixed(2),
+                    category: category,
+                    quantity: parseInt(quantity) || 0,
+                    unit: unit,
+                    description: description
                 });
                 alert("Saved successfully!");
-                resetUI();
+                closeModal();
+                loadInitialProducts(); // Refresh lists
             } catch (e) {
                 showStatus("Write failed: " + e.message, "red");
             }
@@ -410,68 +960,29 @@
                 try {
                     await deleteDoc(doc(db, "products", activeBarcode));
                     alert("Product deleted!");
-                    resetUI();
+                    closeModal();
+                    loadInitialProducts(); // Refresh lists
                 } catch (e) {
                     showStatus("Delete failed: " + e.message, "red");
                 }
             }
         }
 
-        // UI Management
+        // Edit Mode Pre-population
         window.editProductPrompt = function() {
-            const currentProduct = cloudInventory[activeBarcode];
+            const currentProduct = loadedProducts.find(p => p.id === activeBarcode);
             document.getElementById('info-panel').style.display = 'none';
             document.getElementById('form-title').innerText = "Edit Product";
             document.getElementById('form-barcode').innerText = activeBarcode;
+            
             document.getElementById('prod-name').value = currentProduct.name;
             document.getElementById('prod-price').value = currentProduct.price;
+            document.getElementById('prod-category').value = currentProduct.category || "General";
+            document.getElementById('prod-qty').value = currentProduct.quantity || 1;
+            document.getElementById('prod-unit').value = currentProduct.unit || "pcs";
+            document.getElementById('prod-desc').value = currentProduct.description || "";
+            
             document.getElementById('form-panel').style.display = 'block';
-        }
-
-        window.resetUI = function(showStartBtn = true) {
-            document.getElementById('info-panel').style.display = 'none';
-            document.getElementById('form-panel').style.display = 'none';
-            if (showStartBtn) {
-                document.getElementById('start-btn').style.display = 'block';
-                document.getElementById('start-btn').innerText = 'Scan Next Item';
-            }
-        }
-
-        // Dynamic Filtering Search & Render
-        window.updateCatalogUI = function() {
-            const tableBody = document.getElementById('catalog-table-body');
-            const countSpan = document.getElementById('item-count');
-            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
-            
-            tableBody.innerHTML = "";
-            const keys = Object.keys(cloudInventory);
-            
-            // Filter products matching name or barcode
-            const filteredKeys = keys.filter(barcode => {
-                const name = cloudInventory[barcode].name.toLowerCase();
-                return barcode.includes(searchQuery) || name.includes(searchQuery);
-            });
-
-            countSpan.innerText = filteredKeys.length;
-
-            if (filteredKeys.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#888;">No matching products found.</td></tr>`;
-                return;
-            }
-
-            filteredKeys.forEach(barcode => {
-                const row = document.createElement('tr');
-                row.className = "clickable-row";
-                // When clicked, load this item into view/edit/delete panels directly!
-                row.onclick = () => window.handleScannedBarcode(barcode);
-                
-                row.innerHTML = `
-                    <td style="word-break: break-all;"><strong>${barcode}</strong></td>
-                    <td>${cloudInventory[barcode].name}</td>
-                    <td style="color:var(--success); font-weight:bold;">$${cloudInventory[barcode].price}</td>
-                `;
-                tableBody.appendChild(row);
-            });
         }
 
         window.toggleCatalog = function() {
