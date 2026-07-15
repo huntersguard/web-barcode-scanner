@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Barcode Scanner</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            text-align: center;
+            background-color: #f9f9fb;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+        .tips {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        #reader {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            border: none !important; /* Overrides library default borders */
+        }
+        #start-btn {
+            background-color: #007aff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(0,122,255,0.3);
+        }
+        #start-btn:active {
+            background-color: #0056b3;
+        }
+        #result-container {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f1f1f4;
+            display: none;
+        }
+        .result-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        #result-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #007aff;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Product Scanner</h1>
+        <p class="tips">
+            <strong>Tip:</strong> Keep the packaging flat and avoid bright reflections/glare directly on the barcode code for a faster scan.
+        </p>
+
+        <button id="start-btn" onclick="startScanning()">Tap to Scan</button>
+        
+        <div id="reader"></div>
+
+        <div id="result-container" id="result-box">
+            <div class="result-label">Scanned Code Found</div>
+            <div id="result-text">---</div>
+        </div>
+    </div>
+
+    <script>
+        let html5QrcodeScanner = null;
+
+        function startScanning() {
+            // Hide the start button once clicked
+            document.getElementById('start-btn').style.display = 'none';
+            document.getElementById('result-container').style.display = 'none';
+
+            // Explicitly define formats to look for based on your product image
+            const formatsToSupport = [
+                Html5QrcodeSupportedFormats.EAN_13,       // Main barcode (4902430846455)
+                Html5QrcodeSupportedFormats.DATA_MATRIX   // Small manufacturing code (21298944)
+            ];
+
+            // Configuration object tailored for mobile processing
+            const config = { 
+                fps: 15,                                  // Higher FPS assists with wrinkles/movement
+                qrbox: { width: 280, height: 180 },       // Shunted scanning box dimension
+                aspectRatio: 1.0,
+                formatsToSupport: formatsToSupport
+            };
+
+            // Instantiate the scanner inside the 'reader' div
+            html5QrcodeScanner = new Html5QrcodeScanner("reader", config, /* verbose= */ false);
+            
+            // Render the viewfinder and attach success/failure handlers
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Display results container
+            document.getElementById('result-container').style.display = 'block';
+            document.getElementById('result-text').innerText = decodedText;
+            
+            // Haptic vibration feedback for supported devices (Android/some iOS web views)
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+
+            // Stop scanning and clear the camera feed after a successful catch
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear().then(() => {
+                    // Show the start button again so they can scan another item
+                    document.getElementById('start-btn').style.display = 'inline-block';
+                    document.getElementById('start-btn').innerText = 'Scan Another Item';
+                }).catch(error => {
+                    console.error("Failed to clear scanner: ", error);
+                });
+            }
+        }
+
+        function onScanFailure(error) {
+            // Left blank intentionally. 
+            // The engine throws failures continuously when it doesn't see a barcode in a video frame.
+        }
+    </script>
+</body>
+</html>
