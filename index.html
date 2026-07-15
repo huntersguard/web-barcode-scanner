@@ -605,7 +605,6 @@
         let db;
         try {
             const app = initializeApp(firebaseConfig);
-            // This enables persistent cache so the app is fast & works offline!
             db = initializeFirestore(app, {
                 localCache: persistentLocalCache({
                     tabManager: persistentMultipleTabManager()
@@ -618,6 +617,7 @@
         // State Tracking
         let html5QrcodeScanner = null;
         let activeBarcode = "";
+        let isCheckingPrice = false; // Track scan pathway globally to split intent cleanly
         
         let loadedProducts = [];      // Currently rendered array of items
         let lastVisibleDoc = null;    // Tracks the last document for pagination loading
@@ -690,11 +690,9 @@
             clearTimeout(searchTimeout);
             const input = document.getElementById('search-input').value.trim();
             
-            // Wait 300ms after user stops typing to avoid redundant Firestore requests
             searchTimeout = setTimeout(async () => {
                 currentSearchQuery = input;
                 if (currentSearchQuery === "") {
-                    // Restore original paginated view
                     loadInitialProducts();
                     return;
                 }
@@ -717,7 +715,7 @@
                 if (exactBarcodeSnap.exists()) {
                     searchResults.push({ id: exactBarcodeSnap.id, ...exactBarcodeSnap.data() });
                 } else {
-                    // 2. Query Firestore by Name matches (Prefix matches optimized)
+                    // 2. Query Firestore by Name matches
                     const formattedQueryText = searchText.charAt(0).toUpperCase() + searchText.slice(1);
                     const nameQuery = query(
                         productsCol,
@@ -733,7 +731,7 @@
                 }
 
                 loadedProducts = searchResults;
-                hasMore = false; // Disable load more in search queries
+                hasMore = false;
                 renderCatalogTable();
             } catch (e) {
                 showStatus("Search error: " + e.message, "red");
@@ -757,7 +755,7 @@
             loadedProducts.forEach(prod => {
                 const row = document.createElement('tr');
                 row.className = "clickable-row";
-                // When clicking rows in catalog, open the clean, dedicated Price Tag Form
+                // Clicking a catalog row opens the Price Check visual tag!
                 row.onclick = () => window.handleScannedBarcode(prod.id, true);
                 
                 row.innerHTML = `
@@ -772,7 +770,6 @@
                 tableBody.appendChild(row);
             });
 
-            // Only show 'Load More' if we are not searching and there are items remaining
             if (currentSearchQuery === "" && hasMore) {
                 loadMoreContainer.style.display = "block";
             } else {
@@ -780,7 +777,6 @@
             }
         }
 
-        // Helper functions for Query Ranges
         function startAt(value) { return query => query.startAt(value); }
         function endAt(value) { return query => query.endAt(value); }
 
@@ -801,14 +797,15 @@
         window.scrollToInventory = function() {
             const listHeader = document.querySelector(".catalog-header");
             listHeader.scrollIntoView({ behavior: "smooth" });
-            // Ensure list is actually open
             const list = document.getElementById('catalog-list');
             const arrow = document.getElementById('arrow');
             list.style.display = "block";
             arrow.innerText = "▲";
         }
 
+        // Open Admin modal selector (isCheckingPrice is false here)
         window.openScannerFlow = function() {
+            isCheckingPrice = false; 
             document.getElementById("modal-container").style.display = "flex";
             document.getElementById("choice-panel").style.display = "block";
             document.getElementById("reader").style.display = "none";
@@ -821,7 +818,7 @@
         window.launchCameraScan = function() {
             document.getElementById("choice-panel").style.display = "none";
             document.getElementById("reader").style.display = "block";
-            startScanning(false);
+            startScanning(false); // Mode set to admin scan
         }
 
         window.submitManualBarcode = function() {
@@ -831,8 +828,7 @@
                 return;
             }
             document.getElementById("choice-panel").style.display = "none";
-            // Admin flow: shows full detailed editing option
-            handleScannedBarcode(manualBarcode, false);
+            handleScannedBarcode(manualBarcode, false); // Route to Admin panels
         }
 
         window.closeModal = function() {
@@ -850,8 +846,9 @@
             document.getElementById("status-banner").style.display = "none";
         }
 
-        // Camera Scanner Setup
-        window.startScanning = function(searchMode = false) {
+        // Unified Camera Scanner logic tracking intent state
+        window.startScanning = function(priceCheckMode = false) {
+            isCheckingPrice = priceCheckMode; // Save state on initiation
             document.getElementById("status-banner").style.display = "none";
             
             if (typeof Html5QrcodeScanner === "undefined") {
@@ -859,11 +856,13 @@
                 return;
             }
 
-            if (searchMode) {
-                document.getElementById("modal-container").style.display = "flex";
-                document.getElementById("choice-panel").style.display = "none";
-                document.getElementById("reader").style.display = "block";
-            }
+            // If we're opening scanning directly, turn on the UI framework
+            document.getElementById("modal-container").style.display = "flex";
+            document.getElementById("choice-panel").style.display = "none";
+            document.getElementById("price-check-panel").style.display = "none";
+            document.getElementById("info-panel").style.display = "none";
+            document.getElementById("form-panel").style.display = "none";
+            document.getElementById("reader").style.display = "block";
 
             const formatsToSupport = [
                 Html5QrcodeSupportedFormats.EAN_13,
@@ -883,14 +882,13 @@
 
             try {
                 html5QrcodeScanner = new Html5QrcodeScanner("reader", config, false);
-                // When scanning from Search Bar, we want the simple Price Check Tag view.
-                html5QrcodeScanner.render((text) => onScanSuccess(text, searchMode), onScanFailure);
+                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
             } catch (err) {
                 showStatus("Camera error: " + err.message, "red");
             }
         }
 
-        function onScanSuccess(decodedText, isPriceCheck) {
+        function onScanSuccess(decodedText) {
             activeBarcode = decodedText;
             if (navigator.vibrate) navigator.vibrate(100);
 
@@ -898,15 +896,15 @@
                 html5QrcodeScanner.clear().then(() => {
                     document.getElementById('reader').innerHTML = "";
                     html5QrcodeScanner = null;
-                    // Directs to correct modal layout
-                    handleScannedBarcode(decodedText, isPriceCheck);
+                    // Processes scanned barcode using the active mode intent
+                    handleScannedBarcode(decodedText, isCheckingPrice);
                 }).catch(err => console.error("Scanner clear error", err));
             }
         }
 
         function onScanFailure(error) {}
 
-        // Handle Database Query & Detail Population
+        // Decides panel navigation route based on isPriceCheck state
         window.handleScannedBarcode = async function(barcode, isPriceCheck = false) {
             activeBarcode = barcode;
             
@@ -925,7 +923,7 @@
                     const product = docSnap.data();
                     
                     if (isPriceCheck) {
-                        // 1. CLEAN PRICE TAG ONLY VIEW
+                        // 1. SHOW PRICE TAG VIEW
                         document.getElementById('price-tag-name').innerText = product.name;
                         document.getElementById('price-tag-amount').innerText = `₱${parseFloat(product.price).toFixed(2)}`;
                         document.getElementById('price-tag-desc').innerText = product.description || "No description provided.";
@@ -934,7 +932,7 @@
                         document.getElementById('info-panel').style.display = 'none';
                         document.getElementById('form-panel').style.display = 'none';
                     } else {
-                        // 2. DETAILED ADMIN PANEL VIEW
+                        // 2. SHOW ADMIN INFO VIEW
                         document.getElementById('info-barcode').innerText = barcode;
                         document.getElementById('info-name').innerText = product.name;
                         document.getElementById('info-price').innerText = `₱${parseFloat(product.price).toFixed(2)}`;
@@ -948,20 +946,27 @@
                     }
                     document.getElementById('choice-panel').style.display = 'none';
                 } else {
-                    // Item doesn't exist, route directly to the Add/Edit Product form
-                    document.getElementById('form-title').innerText = "Add New Product";
-                    document.getElementById('form-barcode').innerText = barcode;
-                    document.getElementById('prod-name').value = "";
-                    document.getElementById('prod-price').value = "";
-                    document.getElementById('prod-category').value = "General";
-                    document.getElementById('prod-qty').value = "1";
-                    document.getElementById('prod-unit').value = "pcs";
-                    document.getElementById('prod-desc').value = "";
-                    
-                    document.getElementById('form-panel').style.display = 'block';
-                    document.getElementById('info-panel').style.display = 'none';
-                    document.getElementById('price-check-panel').style.display = 'none';
-                    document.getElementById('choice-panel').style.display = 'none';
+                    // Item doesn't exist
+                    if (isPriceCheck) {
+                        // Customer search: don't open the form. Show a nice "Not Found" message
+                        alert(`Product with barcode "${barcode}" was not found inside the catalog.`);
+                        closeModal();
+                    } else {
+                        // Admin search: open empty creation panel to register the brand new item
+                        document.getElementById('form-title').innerText = "Add New Product";
+                        document.getElementById('form-barcode').innerText = barcode;
+                        document.getElementById('prod-name').value = "";
+                        document.getElementById('prod-price').value = "";
+                        document.getElementById('prod-category').value = "General";
+                        document.getElementById('prod-qty').value = "1";
+                        document.getElementById('prod-unit').value = "pcs";
+                        document.getElementById('prod-desc').value = "";
+                        
+                        document.getElementById('form-panel').style.display = 'block';
+                        document.getElementById('info-panel').style.display = 'none';
+                        document.getElementById('price-check-panel').style.display = 'none';
+                        document.getElementById('choice-panel').style.display = 'none';
+                    }
                 }
             } catch (e) {
                 showStatus("Database read failed: " + e.message, "red");
@@ -1015,7 +1020,6 @@
 
         // Edit Mode Pre-population
         window.editProductPrompt = function() {
-            // Check loaded products first, otherwise make direct query placeholder
             const currentProduct = loadedProducts.find(p => p.id === activeBarcode) || { name: "", price: "", category: "General", quantity: 1, unit: "pcs", description: "" };
             
             document.getElementById('info-panel').style.display = 'none';
