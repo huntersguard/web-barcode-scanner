@@ -3,169 +3,394 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>High-Precision Barcode Scanner</title>
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <title>Cloud Price Checker</title>
+    <script src="html5-qrcode.min.js" type="text/javascript"></script>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            text-align: center;
-            background-color: #f9f9fb;
-            color: #333;
-            margin: 0;
-            padding: 20px;
+        :root {
+            --primary: #007aff;
+            --success: #34c759;
+            --danger: #ff3b30;
+            --warning: #ffcc00;
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --text: #1c1c1e;
         }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+        }
+
         .container {
             max-width: 500px;
             margin: 0 auto;
-            background: #ffffff;
+        }
+
+        .card {
+            background: var(--card);
             padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        }
-        h1 {
-            font-size: 1.5rem;
-            margin-bottom: 5px;
-        }
-        .tips {
-            font-size: 0.85rem;
-            color: #666;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
             margin-bottom: 20px;
-            line-height: 1.4;
-            padding: 10px;
-            background: #fff8e1;
-            border-left: 4px solid #ffb300;
-            border-radius: 4px;
-            text-align: left;
         }
-        #reader {
+
+        h1 {
+            font-size: 1.6rem;
+            margin: 0 0 10px 0;
+            text-align: center;
+        }
+
+        /* Buttons */
+        .btn {
+            display: block;
             width: 100%;
-            border-radius: 8px;
-            overflow: hidden;
-            border: none !important;
-        }
-        #start-btn {
-            background-color: #007aff;
-            color: white;
-            border: none;
-            padding: 12px 24px;
+            padding: 14px;
             font-size: 1rem;
             font-weight: bold;
-            border-radius: 8px;
+            border: none;
+            border-radius: 10px;
             cursor: pointer;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 6px rgba(0,122,255,0.3);
+            box-sizing: border-box;
+            text-align: center;
+            transition: opacity 0.2s;
         }
-        #start-btn:active {
-            background-color: #0056b3;
+        .btn:active { opacity: 0.8; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-secondary { background-color: #e5e5ea; color: #3a3a3c; margin-top: 10px; }
+
+        #reader {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: none !important;
+            margin-top: 10px;
         }
-        #result-container {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 8px;
-            background-color: #e8f5e9;
-            border: 1px solid #c8e6c9;
+
+        /* Dynamic Scan Panels */
+        .panel {
             display: none;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
         }
-        .result-label {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #2e7d32;
-            margin-bottom: 5px;
+        
+        .info-panel { background-color: #e8f5e9; border: 1px solid #c8e6c9; }
+        .form-panel { background-color: #fff8e1; border: 1px solid #ffe082; }
+
+        .panel h3 { margin: 0 0 10px 0; font-size: 1.1rem; }
+        
+        label {
+            display: block;
+            font-size: 0.85rem;
             font-weight: bold;
+            margin-top: 10px;
+            color: #666;
         }
-        #result-text {
-            font-size: 1.3rem;
-            font-weight: bold;
-            color: #1b5e20;
-            word-break: break-all;
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
         }
+
+        /* Catalog Section */
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            cursor: pointer;
+        }
+        
+        .catalog-list {
+            display: none;
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #f2f2f7;
+        }
+        th { background-color: #e5e5ea; font-weight: bold; }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <h1>High-Precision Scanner</h1>
-        
-        <div class="tips">
-            <strong>For Small Barcodes:</strong> Do not get too close! Hold your phone <strong>6 to 10 inches (15–25 cm) away</strong> and let the high-resolution camera auto-focus. Keep the surface flat.
+        <div class="card">
+            <h1>Cloud Price Scanner</h1>
+            
+            <button id="start-btn" class="btn btn-primary" onclick="startScanning()">Tap to Scan Barcode</button>
+            <div id="reader"></div>
+
+            <div id="info-panel" class="panel info-panel">
+                <h3>Product Found!</h3>
+                <p><strong>Barcode:</strong> <span id="info-barcode"></span></p>
+                <p><strong>Product Name:</strong> <span id="info-name"></span></p>
+                <p><strong>Price:</strong> <span id="info-price" style="font-size: 1.4rem; color: var(--success); font-weight: bold;"></span></p>
+                
+                <button class="btn btn-primary" onclick="editProductPrompt()" style="margin-top: 10px;">Edit Price/Name</button>
+                <button class="btn btn-danger" onclick="deleteProductPrompt()" style="margin-top: 10px;">Delete Product</button>
+                <button class="btn btn-secondary" onclick="resetUI()">Scan Next Item</button>
+            </div>
+
+            <div id="form-panel" class="panel form-panel">
+                <h3 id="form-title">Add New Product</h3>
+                <p><strong>Barcode:</strong> <span id="form-barcode"></span></p>
+                
+                <label for="prod-name">Product Name:</label>
+                <input type="text" id="prod-name" placeholder="e.g., Downy Garden Bloom">
+
+                <label for="prod-price">Price ($):</label>
+                <input type="text" id="prod-price" placeholder="e.g., 4.50">
+
+                <button class="btn btn-success" onclick="saveProductToCloud()" style="margin-top: 15px;">Save Product</button>
+                <button class="btn btn-secondary" onclick="resetUI()">Cancel</button>
+            </div>
         </div>
 
-        <button id="start-btn" onclick="startScanning()">Tap to Scan</button>
+        <div class="catalog-header" onclick="toggleCatalog()">
+            <h2 style="font-size: 1.2rem; margin: 0;">📦 View Cloud Inventory (<span id="item-count">0</span>)</h2>
+            <span id="arrow">▼</span>
+        </div>
         
-        <div id="reader"></div>
-
-        <div id="result-container">
-            <div class="result-label">Scanned Successfully</div>
-            <div id="result-text">---</div>
+        <div id="catalog-list" class="catalog-list">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Barcode</th>
+                        <th>Product</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody id="catalog-table-body">
+                    </tbody>
+            </table>
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            deleteDoc, 
+            collection, 
+            onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // ==========================================
+        // ⚠️ PASTE YOUR COPIED FIREBASE CONFIG HERE:
+        // ==========================================
+            // Your web app's Firebase configuration
+            const firebaseConfig = {
+            apiKey: "AIzaSyArFupZDaIZJUdMcSUMWqHCzrMHQATzZqQ",
+            authDomain: "my-barcode-scanner-68e6c.firebaseapp.com",
+            projectId: "my-barcode-scanner-68e6c",
+            storageBucket: "my-barcode-scanner-68e6c.firebasestorage.app",
+            messagingSenderId: "249755420118",
+            appId: "1:249755420118:web:36f4f9595d837609585077"
+            };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Keep track of internal state
         let html5QrcodeScanner = null;
+        let activeBarcode = "";
+        let cloudInventory = {};
 
-        function startScanning() {
+        // Listen for Real-Time cloud changes to update the catalog automatically
+        const inventoryCol = collection(db, "products");
+        onSnapshot(inventoryCol, (snapshot) => {
+            cloudInventory = {};
+            snapshot.forEach((doc) => {
+                cloudInventory[doc.id] = doc.data();
+            });
+            updateCatalogUI();
+        });
+
+        // 1. CAMERA AND SCANNER MANAGEMENT
+        window.startScanning = function() {
             document.getElementById('start-btn').style.display = 'none';
-            document.getElementById('result-container').style.display = 'none';
+            resetUI(false);
 
-            // Target formats
             const formatsToSupport = [
                 Html5QrcodeSupportedFormats.EAN_13,
                 Html5QrcodeSupportedFormats.DATA_MATRIX,
-                Html5QrcodeSupportedFormats.QR_CODE,
-                Html5QrcodeSupportedFormats.CODE_128
+                Html5QrcodeSupportedFormats.QR_CODE
             ];
 
-            // Setup high-definition configuration
             const config = { 
-                fps: 20, // Fast scan rate for better detection
-                // Using dynamic function for scanning box to make it responsive
+                fps: 20, 
                 qrbox: function(viewfinderWidth, viewfinderHeight) {
-                    const minEdgePercentage = 0.7; // 70% of user screen
                     const minEdgeSize = Math.min(viewfinderWidth, viewfinderHeight);
-                    const qrboxSize = Math.floor(minEdgeSize * minEdgePercentage);
-                    return {
-                        width: qrboxSize,
-                        height: Math.floor(qrboxSize * 0.65) // Rectangular aspect ratio fits barcodes perfectly
-                    };
+                    const qrboxSize = Math.floor(minEdgeSize * 0.7);
+                    return { width: qrboxSize, height: Math.floor(qrboxSize * 0.6) };
                 },
-                formatsToSupport: formatsToSupport,
-                experimentalFeatures: {
-                    useBarCodeDetectorIfSupported: true // Accelerates decoding on compatible devices
-                }
+                formatsToSupport: formatsToSupport
             };
 
-            // Force 1080p High-Definition video stream
-            const videoConstraints = {
-                width: { min: 1024, ideal: 1920 },
-                height: { min: 768, ideal: 1080 },
-                facingMode: "environment" // Always use rear-facing camera
-            };
-
-            html5QrcodeScanner = new Html5QrcodeScanner("reader", config, /* verbose= */ false);
-            
-            // Start camera with high resolution constraints
+            html5QrcodeScanner = new Html5QrcodeScanner("reader", config, false);
             html5QrcodeScanner.render(onScanSuccess, onScanFailure);
         }
 
         function onScanSuccess(decodedText, decodedResult) {
-            document.getElementById('result-container').style.display = 'block';
-            document.getElementById('result-text').innerText = decodedText;
+            activeBarcode = decodedText;
             
-            if (navigator.vibrate) {
-                navigator.vibrate(120); // Provide physical haptic feedback
-            }
+            if (navigator.vibrate) navigator.vibrate(100);
 
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().then(() => {
-                    document.getElementById('start-btn').style.display = 'inline-block';
-                    document.getElementById('start-btn').innerText = 'Scan Next Item';
-                }).catch(err => console.error("Error clearing scanner", err));
+                    document.getElementById('reader').innerHTML = "";
+                    handleScannedBarcode(decodedText);
+                }).catch(err => console.error("Scanner clear error", err));
             }
         }
 
-        function onScanFailure(error) {
-            // Silence frame decoding noise
+        function onScanFailure(error) { /* Noise Filter */ }
+
+        // 2. CLOUD DATABASE READ
+        async function handleScannedBarcode(barcode) {
+            const docRef = doc(db, "products", barcode);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                // Product Found!
+                const product = docSnap.data();
+                document.getElementById('info-barcode').innerText = barcode;
+                document.getElementById('info-name').innerText = product.name;
+                document.getElementById('info-price').innerText = `$${product.price}`;
+                
+                document.getElementById('info-panel').style.display = 'block';
+            } else {
+                // Product Not Found -> Open Cloud Create Form
+                document.getElementById('form-title').innerText = "Add New Product";
+                document.getElementById('form-barcode').innerText = barcode;
+                document.getElementById('prod-name').value = "";
+                document.getElementById('prod-price').value = "";
+                
+                document.getElementById('form-panel').style.display = 'block';
+            }
+        }
+
+        // 3. CLOUD DATABASE WRITE (Add & Update)
+        window.saveProductToCloud = async function() {
+            const name = document.getElementById('prod-name').value.trim();
+            const price = document.getElementById('prod-price').value.trim();
+
+            if (!name || !price) {
+                alert("Please fill in both the Product Name and Price!");
+                return;
+            }
+
+            try {
+                // Write/Overwrite to Firestore
+                await setDoc(doc(db, "products", activeBarcode), {
+                    name: name,
+                    price: parseFloat(price).toFixed(2)
+                });
+                alert("Saved to cloud successfully!");
+                resetUI();
+            } catch (e) {
+                console.error("Error writing to Firestore: ", e);
+                alert("Failed to save. Check your Firebase console configuration/rules.");
+            }
+        }
+
+        // 4. CLOUD DATABASE DELETE
+        window.deleteProductPrompt = async function() {
+            if (confirm("Are you sure you want to delete this product from the cloud?")) {
+                try {
+                    await deleteDoc(doc(db, "products", activeBarcode));
+                    alert("Product deleted!");
+                    resetUI();
+                } catch (e) {
+                    console.error("Error deleting from Firestore: ", e);
+                    alert("Delete failed.");
+                }
+            }
+        }
+
+        // UI Helpers
+        window.editProductPrompt = function() {
+            const currentProduct = cloudInventory[activeBarcode];
+
+            document.getElementById('info-panel').style.display = 'none';
+            document.getElementById('form-title').innerText = "Edit Product";
+            document.getElementById('form-barcode').innerText = activeBarcode;
+            document.getElementById('prod-name').value = currentProduct.name;
+            document.getElementById('prod-price').value = currentProduct.price;
+            
+            document.getElementById('form-panel').style.display = 'block';
+        }
+
+        window.resetUI = function(showStartBtn = true) {
+            document.getElementById('info-panel').style.display = 'none';
+            document.getElementById('form-panel').style.display = 'none';
+            if (showStartBtn) {
+                document.getElementById('start-btn').style.display = 'block';
+                document.getElementById('start-btn').innerText = 'Scan Next Item';
+            }
+        }
+
+        function updateCatalogUI() {
+            const tableBody = document.getElementById('catalog-table-body');
+            const countSpan = document.getElementById('item-count');
+            
+            tableBody.innerHTML = "";
+            const keys = Object.keys(cloudInventory);
+            countSpan.innerText = keys.length;
+
+            if (keys.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#888;">No saved products yet.</td></tr>`;
+                return;
+            }
+
+            keys.forEach(barcode => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="word-break: break-all;"><strong>${barcode}</strong></td>
+                    <td>${cloudInventory[barcode].name}</td>
+                    <td style="color:var(--success); font-weight:bold;">$${cloudInventory[barcode].price}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        window.toggleCatalog = function() {
+            const list = document.getElementById('catalog-list');
+            const arrow = document.getElementById('arrow');
+            if (list.style.display === "block") {
+                list.style.display = "none";
+                arrow.innerText = "▼";
+            } else {
+                list.style.display = "block";
+                arrow.innerText = "▲";
+            }
         }
     </script>
 </body>
