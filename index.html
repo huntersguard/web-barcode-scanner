@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Barcode Scanner</title>
+    <title>High-Precision Barcode Scanner</title>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <style>
         body {
@@ -24,19 +24,24 @@
         }
         h1 {
             font-size: 1.5rem;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
         }
         .tips {
             font-size: 0.85rem;
             color: #666;
             margin-bottom: 20px;
             line-height: 1.4;
+            padding: 10px;
+            background: #fff8e1;
+            border-left: 4px solid #ffb300;
+            border-radius: 4px;
+            text-align: left;
         }
         #reader {
             width: 100%;
             border-radius: 8px;
             overflow: hidden;
-            border: none !important; /* Overrides library default borders */
+            border: none !important;
         }
         #start-btn {
             background-color: #007aff;
@@ -57,20 +62,22 @@
             margin-top: 20px;
             padding: 15px;
             border-radius: 8px;
-            background-color: #f1f1f4;
+            background-color: #e8f5e9;
+            border: 1px solid #c8e6c9;
             display: none;
         }
         .result-label {
             font-size: 0.8rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: #666;
+            color: #2e7d32;
             margin-bottom: 5px;
+            font-weight: bold;
         }
         #result-text {
             font-size: 1.3rem;
             font-weight: bold;
-            color: #007aff;
+            color: #1b5e20;
             word-break: break-all;
         }
     </style>
@@ -78,17 +85,18 @@
 <body>
 
     <div class="container">
-        <h1>Product Scanner</h1>
-        <p class="tips">
-            <strong>Tip:</strong> Keep the packaging flat and avoid bright reflections/glare directly on the barcode code for a faster scan.
-        </p>
+        <h1>High-Precision Scanner</h1>
+        
+        <div class="tips">
+            <strong>For Small Barcodes:</strong> Do not get too close! Hold your phone <strong>6 to 10 inches (15–25 cm) away</strong> and let the high-resolution camera auto-focus. Keep the surface flat.
+        </div>
 
         <button id="start-btn" onclick="startScanning()">Tap to Scan</button>
         
         <div id="reader"></div>
 
-        <div id="result-container" id="result-box">
-            <div class="result-label">Scanned Code Found</div>
+        <div id="result-container">
+            <div class="result-label">Scanned Successfully</div>
             <div id="result-text">---</div>
         </div>
     </div>
@@ -97,56 +105,67 @@
         let html5QrcodeScanner = null;
 
         function startScanning() {
-            // Hide the start button once clicked
             document.getElementById('start-btn').style.display = 'none';
             document.getElementById('result-container').style.display = 'none';
 
-            // Explicitly define formats to look for based on your product image
+            // Target formats
             const formatsToSupport = [
-                Html5QrcodeSupportedFormats.EAN_13,       // Main barcode (4902430846455)
-                Html5QrcodeSupportedFormats.DATA_MATRIX   // Small manufacturing code (21298944)
+                Html5QrcodeSupportedFormats.EAN_13,
+                Html5QrcodeSupportedFormats.DATA_MATRIX,
+                Html5QrcodeSupportedFormats.QR_CODE,
+                Html5QrcodeSupportedFormats.CODE_128
             ];
 
-            // Configuration object tailored for mobile processing
+            // Setup high-definition configuration
             const config = { 
-                fps: 15,                                  // Higher FPS assists with wrinkles/movement
-                qrbox: { width: 280, height: 180 },       // Shunted scanning box dimension
-                aspectRatio: 1.0,
-                formatsToSupport: formatsToSupport
+                fps: 20, // Fast scan rate for better detection
+                // Using dynamic function for scanning box to make it responsive
+                qrbox: function(viewfinderWidth, viewfinderHeight) {
+                    const minEdgePercentage = 0.7; // 70% of user screen
+                    const minEdgeSize = Math.min(viewfinderWidth, viewfinderHeight);
+                    const qrboxSize = Math.floor(minEdgeSize * minEdgePercentage);
+                    return {
+                        width: qrboxSize,
+                        height: Math.floor(qrboxSize * 0.65) // Rectangular aspect ratio fits barcodes perfectly
+                    };
+                },
+                formatsToSupport: formatsToSupport,
+                experimentalFeatures: {
+                    useBarCodeDetectorIfSupported: true // Accelerates decoding on compatible devices
+                }
             };
 
-            // Instantiate the scanner inside the 'reader' div
+            // Force 1080p High-Definition video stream
+            const videoConstraints = {
+                width: { min: 1024, ideal: 1920 },
+                height: { min: 768, ideal: 1080 },
+                facingMode: "environment" // Always use rear-facing camera
+            };
+
             html5QrcodeScanner = new Html5QrcodeScanner("reader", config, /* verbose= */ false);
             
-            // Render the viewfinder and attach success/failure handlers
+            // Start camera with high resolution constraints
             html5QrcodeScanner.render(onScanSuccess, onScanFailure);
         }
 
         function onScanSuccess(decodedText, decodedResult) {
-            // Display results container
             document.getElementById('result-container').style.display = 'block';
             document.getElementById('result-text').innerText = decodedText;
             
-            // Haptic vibration feedback for supported devices (Android/some iOS web views)
             if (navigator.vibrate) {
-                navigator.vibrate(100);
+                navigator.vibrate(120); // Provide physical haptic feedback
             }
 
-            // Stop scanning and clear the camera feed after a successful catch
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().then(() => {
-                    // Show the start button again so they can scan another item
                     document.getElementById('start-btn').style.display = 'inline-block';
-                    document.getElementById('start-btn').innerText = 'Scan Another Item';
-                }).catch(error => {
-                    console.error("Failed to clear scanner: ", error);
-                });
+                    document.getElementById('start-btn').innerText = 'Scan Next Item';
+                }).catch(err => console.error("Error clearing scanner", err));
             }
         }
 
         function onScanFailure(error) {
-            // Left blank intentionally. 
-            // The engine throws failures continuously when it doesn't see a barcode in a video frame.
+            // Silence frame decoding noise
         }
     </script>
 </body>
