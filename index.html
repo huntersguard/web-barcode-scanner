@@ -439,7 +439,7 @@
                 <div id="status-banner"></div>
 
                 <div id="choice-panel" class="choice-panel">
-                    <div class="choice-title">Add/Edit Product</div>
+                    <div id="choice-title">Add/Edit Product</div>
                     <p class="choice-subtitle">How would you like to locate or identify your product?</p>
                     
                     <button class="btn btn-primary" onclick="launchCameraScan()">📷 Use Camera Scanner</button>
@@ -561,6 +561,7 @@
                         <th>Category</th>
                         <th>Qty/Unit</th>
                         <th>Price</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="catalog-table-body">
@@ -684,22 +685,39 @@
                 showStatus("Error loading more items: " + e.message, "red");
             }
         }
-
-        // Highly Optimized Server-Side Search
-        window.handleSearchChange = function() {
-            clearTimeout(searchTimeout);
-            const input = document.getElementById('search-input').value.trim();
+        async function performGlobalSearch(searchText) {
+            const lowerText = searchText.toLowerCase();
             
-            searchTimeout = setTimeout(async () => {
-                currentSearchQuery = input;
-                if (currentSearchQuery === "") {
-                    loadInitialProducts();
-                    return;
-                }
-                
-                await executeSearchQuery(currentSearchQuery);
-            }, 300);
+            // We filter the existing loadedProducts array for speed, 
+            // or you can pull a fresh snapshot if the catalog is massive.
+            const results = loadedProducts.filter(item => {
+                return (
+                    (item.name && item.name.toLowerCase().includes(lowerText)) ||
+                    (item.category && item.category.toLowerCase().includes(lowerText)) ||
+                    (item.id && item.id.toLowerCase().includes(lowerText))
+                );
+            });
+
+            loadedProducts = results;
+            hasMore = false; // Disable load more during search
+            renderCatalogTable();
         }
+        // Highly Optimized Server-Side Search
+            window.handleSearchChange = function() {
+                clearTimeout(searchTimeout);
+                const input = document.getElementById('search-input').value.trim();
+                
+                searchTimeout = setTimeout(async () => {
+                    currentSearchQuery = input;
+                    if (currentSearchQuery === "") {
+                        loadInitialProducts();
+                    } else {
+                        // Fetch all (or a large enough subset) to perform client-side filtering
+                        // Note: For very large inventories, you would need an indexing service like Algolia.
+                        await performGlobalSearch(currentSearchQuery);
+                    }
+                }, 300);
+            };
 
         async function executeSearchQuery(searchText) {
             try {
@@ -738,7 +756,7 @@
             }
         }
 
-        function renderCatalogTable() {
+         function renderCatalogTable() {
             const tableBody = document.getElementById('catalog-table-body');
             const countSpan = document.getElementById('item-count');
             const loadMoreContainer = document.getElementById('load-more-container');
@@ -747,26 +765,31 @@
             countSpan.innerText = loadedProducts.length;
 
             if (loadedProducts.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888;">No products found.</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888;">No products found.</td></tr>`;
                 loadMoreContainer.style.display = "none";
                 return;
             }
 
             loadedProducts.forEach(prod => {
                 const row = document.createElement('tr');
-                row.className = "clickable-row";
-                // Clicking a catalog row opens the Price Check visual tag!
-                row.onclick = () => window.handleScannedBarcode(prod.id, true);
+                // Note: Row click is now reserved for "Price Check" only
+                row.onclick = (e) => {
+                    if (e.target.tagName !== 'BUTTON') window.handleScannedBarcode(prod.id, true);
+                };
                 
                 row.innerHTML = `
-                    <td>
-                        <strong style="display:block;">${prod.name}</strong>
-                        <span style="font-size:0.75rem; color:var(--muted);">${prod.id}</span>
-                    </td>
-                    <td><span class="badge">${prod.category || 'General'}</span></td>
-                    <td><span class="badge badge-qty">${prod.quantity || 0} ${prod.unit || 'pcs'}</span></td>
-                    <td style="color:var(--success); font-weight:bold;">₱${parseFloat(prod.price).toFixed(2)}</td>
-                `;
+                        <td>
+                            <strong>${prod.name}</strong><br>
+                            <span style="font-size:0.75rem; color:var(--muted);">${prod.id}</span>
+                        </td>
+                        <td><span class="badge">${prod.category || 'General'}</span></td>
+                        <td><span class="badge badge-qty">${prod.quantity || 0} ${prod.unit || 'pcs'}</span></td>
+                        <td style="color:var(--success); font-weight:bold;">₱${parseFloat(prod.price).toFixed(2)}</td>
+                        <td>
+                            <button onclick="event.stopPropagation(); window.triggerEdit('${prod.id}')">✏️</button>
+                            <button onclick="event.stopPropagation(); window.triggerDelete('${prod.id}')">🗑️</button>
+                        </td>
+                    `;
                 tableBody.appendChild(row);
             });
 
@@ -787,6 +810,19 @@
             banner.innerText = msg;
         }
 
+        window.triggerEdit = function(barcode) {
+            // Set the active barcode to the row we clicked
+            activeBarcode = barcode;
+            // Call your existing edit function
+            editProductPrompt();
+        };
+
+        window.triggerDelete = function(barcode) {
+            // Set the active barcode to the row we clicked
+            activeBarcode = barcode;
+            // Call your existing delete function
+            deleteProductPrompt();
+        };
         // Control Panel Utilities
         window.focusSearch = function() {
             const searchField = document.getElementById("search-input");
@@ -807,6 +843,8 @@
         window.openScannerFlow = function() {
             isCheckingPrice = false; 
             document.getElementById("modal-container").style.display = "flex";
+            document.getElementById("choice-title").innerText = "Add/Edit Product";
+            document.getElementById("form-title").innerText = "Add New Product";
             document.getElementById("choice-panel").style.display = "block";
             document.getElementById("reader").style.display = "none";
             document.getElementById("price-check-panel").style.display = "none";
@@ -831,20 +869,30 @@
             handleScannedBarcode(manualBarcode, false); // Route to Admin panels
         }
 
-        window.closeModal = function() {
-            if (html5QrcodeScanner) {
-                html5QrcodeScanner.clear().then(() => {
-                    document.getElementById('reader').innerHTML = "";
-                    html5QrcodeScanner = null;
-                }).catch(err => console.error(err));
-            }
-            document.getElementById("modal-container").style.display = "none";
-            document.getElementById("price-check-panel").style.display = "none";
-            document.getElementById("info-panel").style.display = "none";
-            document.getElementById("form-panel").style.display = "none";
-            document.getElementById("choice-panel").style.display = "none";
-            document.getElementById("status-banner").style.display = "none";
-        }
+       window.closeModal = function() {
+    // 1. Clear the scanner if it's running
+    if (html5QrcodeScanner) {
+        html5QrcodeScanner.clear().then(() => {
+            document.getElementById('reader').innerHTML = "";
+            html5QrcodeScanner = null;
+        }).catch(err => console.error(err));
+    }
+
+    // 2. Hide all panels
+    document.getElementById("modal-container").style.display = "none";
+    document.getElementById("price-check-panel").style.display = "none";
+    document.getElementById("info-panel").style.display = "none";
+    document.getElementById("form-panel").style.display = "none";
+    document.getElementById("choice-panel").style.display = "none";
+    document.getElementById("status-banner").style.display = "none";
+    document.getElementById("reader").style.display = "none";
+
+    // 3. IMPORTANT: Reset the form title so it defaults to "Add" for the next time
+    document.getElementById("form-title").innerText = "Add New Product";
+    
+    // 4. Reset the manual input field
+    document.getElementById("manual-barcode-input").value = "";
+}
 
         // Unified Camera Scanner logic tracking intent state
         window.startScanning = function(priceCheckMode = false) {
@@ -1020,6 +1068,7 @@
 
         // Edit Mode Pre-population
         window.editProductPrompt = function() {
+            document.getElementById('form-title').innerText = "";
             const currentProduct = loadedProducts.find(p => p.id === activeBarcode) || { name: "", price: "", category: "General", quantity: 1, unit: "pcs", description: "" };
             
             document.getElementById('info-panel').style.display = 'none';
@@ -1048,6 +1097,44 @@
                 arrow.innerText = "▲";
             }
         }
+window.triggerEdit = function(barcode) {
+    // 1. Find the product data from your loaded list
+    const prod = loadedProducts.find(p => p.id === barcode);
+    if (!prod) return;
+
+    // 2. Set the global activeBarcode
+    activeBarcode = barcode;
+
+    // 3. Fill the form with the product's existing info
+    document.getElementById("prod-name").value = prod.name;
+    document.getElementById("prod-price").value = prod.price;
+    document.getElementById("prod-category").value = prod.category || "General";
+    document.getElementById("prod-qty").value = prod.quantity || 0;
+    document.getElementById("prod-unit").value = prod.unit || "pcs";
+    document.getElementById("prod-desc").value = prod.description || "";
+
+    // 4. Update the form UI and show it
+    document.getElementById("modal-container").style.display = "flex";
+    document.getElementById("form-panel").style.display = "block";
+    document.getElementById("form-title").innerText = "Edit Product";
+    document.getElementById("form-barcode").innerText = barcode;
+};
+
+window.triggerDelete = async function(barcode) {
+    if (confirm("Are you sure you want to delete this product?")) {
+        try {
+            // This deletes it from Firebase
+            await deleteDoc(doc(db, "products", barcode));
+            alert("Product deleted successfully!");
+            
+            // This refreshes your table
+            loadInitialProducts(); 
+        } catch (e) {
+            alert("Error deleting product: " + e.message);
+        }
+    }
+};
+        
     </script>
 </body>
 </html>
